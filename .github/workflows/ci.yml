@@ -33,7 +33,7 @@ jobs:
             assert.equal(verifyStandardWebhook(body, { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": sig }, secret, 1765300999), false);
 
             const hours = callingHours("America/Chicago", new Date("2026-12-10T18:00:00Z"));
-            assert.equal(typeof hours.allowed, "boolean");
+            assert.equal(typeof hours.allowed_now, "boolean");
             console.log("Node receiver checks OK");
           '
 
