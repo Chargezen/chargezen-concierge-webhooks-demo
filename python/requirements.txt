@@ -1,0 +1,5 @@
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+httpx>=0.28.0,<1.0.0
+# Lets `uvicorn --env-file .env` read the .env file.
+python-dotenv>=1.0.1,<2.0.0
