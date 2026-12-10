@@ -28,8 +28,8 @@ Concierge Starter is **US$20/mo** with 20,000 credits (see https://chargezen.com
 ## 60-Second Quickstart
 
 ```bash
-git clone https://github.com/Chargezen/chargezen-concierge-voice-webhooks-demo.git
-cd chargezen-concierge-voice-webhooks-demo
+git clone https://github.com/Chargezen/chargezen-concierge-webhooks-demo.git
+cd chargezen-concierge-webhooks-demo
 cp .env.example .env
 # Edit .env: CHARGEZEN_WEBHOOK_SECRET and CALL_FLOW_WEBHOOK_TOKEN
 
