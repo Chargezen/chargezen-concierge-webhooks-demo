@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check and smoke-test Node receiver
+        run: |
+          node --check node/server.mjs
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import crypto from "node:crypto";
+            import { verifyStandardWebhook, callingHours } from "./node/server.mjs";
+
+            const rawKey = Buffer.from("0123456789abcdef0123456789abcdef", "utf8");
+            const secret = "whsec_" + rawKey.toString("base64");
+            const id = "evt_ci_1";
+            const ts = "1765300000";
+            const body = JSON.stringify({ type: "sms.received", data: { from: "+15125550100" } });
+            const sig = "v1," + crypto.createHmac("sha256", rawKey).update(`${id}.${ts}.${body}`).digest("base64");
+
+            assert.equal(verifyStandardWebhook(body, { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": sig }, secret, 1765300010), true);
+            assert.equal(verifyStandardWebhook("{}", { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": sig }, secret, 1765300010), false);
+            assert.equal(verifyStandardWebhook(body, { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": sig }, secret, 1765300999), false);
+
+            const hours = callingHours("America/Chicago", new Date("2026-12-10T18:00:00Z"));
+            assert.equal(typeof hours.allowed, "boolean");
+            console.log("Node receiver checks OK");
+          '
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r python/requirements.txt
+      - name: Compile and smoke-test FastAPI receiver
+        run: |
+          python -m py_compile python/main.py
+          python - <<'PY'
+          import base64, hashlib, hmac
+          from python.main import app, verify_standard_webhook
+          assert app is not None
+          raw_key = b"0123456789abcdef0123456789abcdef"
+          secret = "whsec_" + base64.b64encode(raw_key).decode("ascii")
+          body = b'{"type":"sms.received"}'
+          sig = "v1," + base64.b64encode(hmac.new(raw_key, b"evt_1.1765300000." + body, hashlib.sha256).digest()).decode("ascii")
+          assert verify_standard_webhook(body, "evt_1", "1765300000", sig, secret, now_ts=1765300010) is True
+          assert verify_standard_webhook(b"{}", "evt_1", "1765300000", sig, secret, now_ts=1765300010) is False
+          assert verify_standard_webhook(body, "evt_1", "1765300000", sig, secret, now_ts=1765300999) is False
+          print("Python receiver checks OK")
+          PY
