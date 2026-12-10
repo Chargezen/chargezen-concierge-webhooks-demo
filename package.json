@@ -1,0 +1,9 @@
+{
+  "name": "chargezen-concierge-voice-webhooks-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start:node": "node node/server.mjs"
+  }
+}
